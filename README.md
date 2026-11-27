@@ -27,6 +27,8 @@ A Nextcloud app that adds **Scan to PDF** to the **New** menu in Files. Choose t
 
 **Settings > Administration > Scan to PDF** shows with green and red dots whether everything is in place.
 
+To recognize the text and file the scans automatically, combine it with [Workflow OCR](https://apps.nextcloud.com/apps/workflow_ocr) and [AutoSort](https://apps.nextcloud.com/apps/autosort). Guide with screenshots: [English](https://wozise.de/en/guides/autosort-workflow-ocr/), [Deutsch](https://wozise.de/anleitungen/autosort-workflow-ocr/)
+
 ## Button on the scanner
 
 Optional, for scanners whose SANE driver reports a button. Run this once as root on the server, the settings page shows the exact path:
