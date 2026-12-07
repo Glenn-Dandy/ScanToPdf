@@ -19,14 +19,14 @@ class SettingsService {
         'brightness' => 0,
         'contrast' => 0,
         'skipBlank' => 0,
-        // Id of a collaborative tag every scanned PDF gets, empty for none
-        'tag' => '',
         'buttonEnabled' => 0,
         'buttonUser' => '',
         'buttonFolder' => '',
         'buttonKind' => 'text',
         'buttonKindDouble' => 'photo',
         'buttonWindow' => 5,
+        // Id of the tag button scans get, empty for none
+        'buttonTag' => '',
     ];
 
     public function __construct(private IConfig $config) {

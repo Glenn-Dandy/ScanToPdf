@@ -96,7 +96,7 @@
 			running = true
 			const status = el('p', { class: 'scantopdf-status', textContent: tr('Scanner is starting …') })
 			dialog.replaceChildren(el('h2', { textContent: tr('Scan to PDF') }), status)
-			api('POST', '/scan', { folder: folder.path, kind, dpi, paper, sheets }).then((job) => follow(job.id, status)).catch((error) => showError(error.message))
+			api('POST', '/scan', { folder: folder.path, kind, dpi, paper, sheets, tag }).then((job) => follow(job.id, status)).catch((error) => showError(error.message))
 		}
 
 		// Picking the type only selects it, the scan starts with the Scan button once everything is set
@@ -106,6 +106,7 @@
 		let dpiPicked = false
 		let paper = ''
 		let sheets = 0
+		let tag = ''
 		let defaults = null
 
 		const kinds = { text: [tr('Text'), tr('Letters and documents')], photo: [tr('Image'), tr('Photos and pictures, in color')] }
@@ -130,6 +131,15 @@
 				hint ? el('small', { class: 'scantopdf-hint', textContent: hint }) : null,
 			),
 		]
+		// Too many tags for buttons, so a list. The server remembers the last choice of each user
+		const tagRow = () => {
+			const list = el('select', { onchange: () => { tag = list.value } },
+				el('option', { value: '', textContent: tr('No tag') }),
+				...defaults.tags.map((item) => el('option', { value: item.id, textContent: item.name })),
+			)
+			list.value = tag
+			return [el('span', { class: 'scantopdf-label', textContent: tr('Tag') }), el('div', {}, list)]
+		}
 		const render = () => form.replaceChildren(
 			...row(tr('Type'), ['text', 'photo'], kind, (value) => kinds[value][0], (value) => {
 				kind = value
@@ -146,12 +156,14 @@
 				...row(tr('Page size'), defaults.papers, paper, paperName, (value) => { paper = value }),
 			]),
 			...row(tr('Feeder'), [1, 0], sheets, (value) => value === 1 ? tr('Single') : tr('All'), (value) => { sheets = value }),
+			...(defaults === null ? [] : tagRow()),
 		)
 		render()
 		api('GET', '/defaults').then((loaded) => {
 			defaults = loaded
 			dpi = kind === 'photo' ? loaded.photoDpi : loaded.dpi
 			paper = loaded.paper
+			tag = loaded.tag
 			render()
 		}).catch(() => {})
 

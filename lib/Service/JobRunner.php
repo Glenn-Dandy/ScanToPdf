@@ -30,7 +30,7 @@ class JobRunner {
     ) {
     }
 
-    public function create(string $userId, string $folder, string $kind, ?int $dpi = null, ?string $paper = null, ?int $sheets = null): Job {
+    public function create(string $userId, string $folder, string $kind, ?int $dpi = null, ?string $paper = null, ?int $sheets = null, ?string $tag = null): Job {
         $job = new Job();
         $job->setUserId($userId);
         $job->setCreated($this->timeFactory->getTime());
@@ -40,6 +40,7 @@ class JobRunner {
         $job->setDpi($dpi);
         $job->setPaper($paper);
         $job->setSheets($sheets);
+        $job->setTag($tag);
         return $this->jobMapper->insert($job);
     }
 
@@ -135,8 +136,9 @@ class JobRunner {
             fclose($stream);
         }
 
-        if ($settings['tag'] !== '') {
-            $this->assignTag($file->getId(), $settings['tag'], $userId);
+        $tag = (string)$job->getTag();
+        if ($tag !== '') {
+            $this->assignTag($file->getId(), $tag, $userId);
         }
 
         $job->setPages(count($pages));

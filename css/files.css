@@ -10,3 +10,4 @@
 .scantopdf-error { color: var(--color-error-text, red); }
 .scantopdf-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
 .scantopdf-buttons button, .scantopdf-buttons a.button { margin: 0; }
+.scantopdf-form select { min-width: 200px; max-width: 100%; margin: 0; }

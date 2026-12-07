@@ -23,6 +23,7 @@ use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use OCP\IBinaryFinder;
+use OCP\IConfig;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -48,6 +49,7 @@ class ScanController extends Controller {
         private IUserManager $userManager,
         private IAppManager $appManager,
         private ISystemTagManager $tagManager,
+        private IConfig $config,
         private ?string $userId,
     ) {
         parent::__construct(Application::APP_ID, $request);
@@ -64,12 +66,12 @@ class ScanController extends Controller {
     }
 
     #[FrontpageRoute(verb: 'PUT', url: '/settings')]
-    public function saveSettings(string $device = '', string $source = '', string $side = 'front', string $paper = 'a4', int $textDpi = 300, int $photoDpi = 300, int $quality = 90, int $brightness = 0, int $contrast = 0, bool $skipBlank = false, string $tag = '', bool $buttonEnabled = false, string $buttonUser = '', string $buttonFolder = '', string $buttonKind = 'text', string $buttonKindDouble = 'photo', int $buttonWindow = 5): DataResponse {
+    public function saveSettings(string $device = '', string $source = '', string $side = 'front', string $paper = 'a4', int $textDpi = 300, int $photoDpi = 300, int $quality = 90, int $brightness = 0, int $contrast = 0, bool $skipBlank = false, bool $buttonEnabled = false, string $buttonUser = '', string $buttonFolder = '', string $buttonKind = 'text', string $buttonKindDouble = 'photo', int $buttonWindow = 5, string $buttonTag = ''): DataResponse {
         if (!in_array($side, ['front', 'back', 'both'], true) || !in_array($paper, ['auto', 'a4', 'a5', 'a6', 'letter', 'legal'], true)) {
             return new DataResponse(['message' => 'Invalid setting'], Http::STATUS_BAD_REQUEST);
         }
 
-        if ($tag !== '' && $this->findTag($tag) === null) {
+        if ($buttonTag !== '' && $this->findTag($buttonTag) === null) {
             return new DataResponse(['message' => 'This tag does not exist'], Http::STATUS_BAD_REQUEST);
         }
 
@@ -98,13 +100,13 @@ class ScanController extends Controller {
             'brightness' => max(-100, min(100, $brightness)),
             'contrast' => max(-100, min(100, $contrast)),
             'skipBlank' => $skipBlank ? 1 : 0,
-            'tag' => $tag,
             'buttonEnabled' => $buttonEnabled ? 1 : 0,
             'buttonUser' => $buttonUser,
             'buttonFolder' => $buttonFolder,
             'buttonKind' => $buttonKind,
             'buttonKindDouble' => $buttonKindDouble,
             'buttonWindow' => max(3, min(15, $buttonWindow)),
+            'buttonTag' => $buttonTag,
         ]);
         return new DataResponse($this->settings->get());
     }
@@ -140,7 +142,12 @@ class ScanController extends Controller {
     #[FrontpageRoute(verb: 'GET', url: '/defaults')]
     public function defaults(): DataResponse {
         $settings = $this->settings->get();
+        $tags = $this->tagsForUser();
+        // The choice of the last scan, unless that tag is gone
+        $lastTag = $this->config->getUserValue($this->userId, Application::APP_ID, 'lastTag', '');
         return new DataResponse([
+            'tags' => $tags,
+            'tag' => in_array($lastTag, array_column($tags, 'id'), true) ? $lastTag : '',
             'dpi' => $settings['textDpi'],
             'photoDpi' => $settings['photoDpi'],
             'resolutions' => self::RESOLUTIONS,
@@ -151,9 +158,12 @@ class ScanController extends Controller {
 
     #[NoAdminRequired]
     #[FrontpageRoute(verb: 'POST', url: '/scan')]
-    public function scan(string $folder = '', string $kind = 'text', int $dpi = 0, string $paper = '', int $sheets = 0): DataResponse {
+    public function scan(string $folder = '', string $kind = 'text', int $dpi = 0, string $paper = '', int $sheets = 0, string $tag = ''): DataResponse {
         if (!in_array($kind, ['text', 'photo'], true) || ($dpi !== 0 && !in_array($dpi, self::RESOLUTIONS, true)) || ($paper !== '' && !in_array($paper, self::PAPERS, true)) || !in_array($sheets, [0, 1], true)) {
             return new DataResponse(['message' => 'Invalid setting'], Http::STATUS_BAD_REQUEST);
+        }
+        if ($tag !== '' && !in_array($tag, array_column($this->tagsForUser(), 'id'), true)) {
+            return new DataResponse(['message' => 'This tag does not exist'], Http::STATUS_BAD_REQUEST);
         }
         if (!$this->sane->isAvailable()) {
             return new DataResponse(['message' => 'scanimage is not installed'], Http::STATUS_SERVICE_UNAVAILABLE);
@@ -168,7 +178,8 @@ class ScanController extends Controller {
             return new DataResponse(['message' => 'The scanner is busy'], Http::STATUS_CONFLICT);
         }
 
-        $job = $this->runner->create($this->userId, $folder, $kind, $dpi === 0 ? null : $dpi, $paper === '' ? null : $paper, $sheets === 0 ? null : $sheets);
+        $this->config->setUserValue($this->userId, Application::APP_ID, 'lastTag', $tag);
+        $job = $this->runner->create($this->userId, $folder, $kind, $dpi === 0 ? null : $dpi, $paper === '' ? null : $paper, $sheets === 0 ? null : $sheets, $tag === '' ? null : $tag);
 
         // Scanning takes minutes, so it runs on its own instead of holding the request open
         $php = $this->binaryFinder->findBinaryPath('php');
@@ -224,6 +235,25 @@ class ScanController extends Controller {
     #[FrontpageRoute(verb: 'DELETE', url: '/jobs')]
     public function clearJobs(): DataResponse {
         return new DataResponse(['deleted' => $this->jobMapper->deleteFinished($this->timeFactory->getTime())]);
+    }
+
+    /**
+     * Tags the current user may see and assign, the same ones the Files sidebar offers
+     * @return array<array{id: string, name: string}>
+     */
+    private function tagsForUser(): array {
+        $user = $this->userManager->get((string)$this->userId);
+        if ($user === null) {
+            return [];
+        }
+        $tags = [];
+        foreach ($this->tagManager->getAllTags() as $tag) {
+            if ($this->tagManager->canUserSeeTag($tag, $user) && $this->tagManager->canUserAssignTag($tag, $user)) {
+                $tags[] = ['id' => $tag->getId(), 'name' => $tag->getName()];
+            }
+        }
+        usort($tags, static fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
+        return $tags;
     }
 
     private function findTag(string $id): ?ISystemTag {

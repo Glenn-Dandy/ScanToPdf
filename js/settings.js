@@ -136,8 +136,6 @@
 		const device = select([['', tr('Automatic, first scanner found')], ...devices.map((item) => [item.id, item.name + ' (' + item.id + ')'])], settings.device)
 		const source = el('select')
 		const skipBlank = el('input', { type: 'checkbox', checked: settings.skipBlank === 1 })
-		// A tag deleted in the meantime falls back to no tag
-		const tag = select([['', tr('No tag')], ...tags.map((item) => [String(item.id), item.name])], settings.tag)
 		const buttonStatus = el('div')
 		const buttonEnabled = el('input', { type: 'checkbox', checked: settings.buttonEnabled === 1 })
 		const buttonUser = el('select')
@@ -163,6 +161,8 @@
 		})
 		const buttonKind = select([['text', tr('Text')], ['photo', tr('Image')]], settings.buttonKind)
 		const buttonKindDouble = select([['', tr('Off')], ['text', tr('Text')], ['photo', tr('Image')]], settings.buttonKindDouble)
+		// A tag deleted in the meantime falls back to no tag
+		const buttonTag = select([['', tr('No tag')], ...tags.map((item) => [String(item.id), item.name])], settings.buttonTag)
 		const buttonWindow = select([3, 4, 5, 6, 8, 10, 15].map((seconds) => [seconds, tr('{seconds} seconds', { seconds })]), settings.buttonWindow)
 		const jobList = el('div')
 		const loadJobs = () => api('GET', '/jobs').then((jobs) => jobList.replaceChildren(jobTable(jobs))).catch((error) => OCP.Toast.error(error.message))
@@ -219,13 +219,13 @@
 				},
 			})),
 			skipBlankField,
-			field(tr('Tag'), tag),
 			el('h3', { textContent: tr('Button on the scanner') }),
 			el('p', { class: 'scantopdf-hint', textContent: tr('Optional. Pressing the scan button on the scanner saves a PDF to this folder without opening Nextcloud.') }),
 			buttonStatus,
 			field(tr('Enable'), buttonEnabled),
 			field(tr('User'), buttonUser),
 			field(tr('Folder'), el('div', { class: 'scantopdf-row' }, buttonFolder, chooseFolder)),
+			field(tr('Tag'), buttonTag),
 			field(tr('Press once'), buttonKind),
 			field(tr('Press twice'), buttonKindDouble),
 			field(tr('Time for the second press'), buttonWindow),
@@ -246,13 +246,13 @@
 						brightness: Number(brightness.input.value),
 						contrast: Number(contrast.input.value),
 						skipBlank: skipBlank.checked,
-						tag: tag.value,
 						buttonEnabled: buttonEnabled.checked,
 						buttonUser: buttonUser.value,
 						buttonFolder: buttonFolder.value,
 						buttonKind: buttonKind.value,
 						buttonKindDouble: buttonKindDouble.value,
 						buttonWindow: Number(buttonWindow.value),
+						buttonTag: buttonTag.value,
 					}).then(() => OCP.Toast.success(tr('Saved'))).catch((error) => OCP.Toast.error(error.message)),
 				}),
 			),

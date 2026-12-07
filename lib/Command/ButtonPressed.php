@@ -73,7 +73,7 @@ class ButtonPressed extends Command {
     }
 
     private function scan(array $settings, string $kind, bool $pauseWatcher): void {
-        $job = $this->runner->create($settings['buttonUser'], $settings['buttonFolder'], $kind);
+        $job = $this->runner->create($settings['buttonUser'], $settings['buttonFolder'], $kind, null, null, null, $settings['buttonTag'] === '' ? null : $settings['buttonTag']);
         $this->runner->run($job->getId(), $pauseWatcher);
     }
 }

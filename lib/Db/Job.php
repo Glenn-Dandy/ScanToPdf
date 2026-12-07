@@ -24,6 +24,8 @@ use OCP\DB\Types;
  * @method void setPaper(?string $paper)
  * @method int|null getSheets()
  * @method void setSheets(?int $sheets)
+ * @method string|null getTag()
+ * @method void setTag(?string $tag)
  * @method int getPages()
  * @method void setPages(int $pages)
  * @method void setFileId(?int $fileId)
@@ -44,6 +46,7 @@ class Job extends Entity implements JsonSerializable {
     protected $dpi;
     protected $paper;
     protected $sheets;
+    protected $tag;
     protected $pages = 0;
     protected $fileId;
     protected $fileName;
