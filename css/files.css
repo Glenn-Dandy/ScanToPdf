@@ -9,6 +9,6 @@
 .scantopdf-status { margin: 4px 0 16px; overflow-wrap: anywhere; }
 .scantopdf-error { color: var(--color-error-text, red); }
 .scantopdf-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-.scantopdf-buttons button, .scantopdf-buttons a.button { margin: 0; }
+.scantopdf-buttons button { margin: 0; }
 .scantopdf-form > div { min-width: 0; }
 .scantopdf-dialog:focus { outline: none; }

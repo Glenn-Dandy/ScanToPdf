@@ -66,7 +66,6 @@ await js(`(() => {
 })()`)
 await wait(4000)
 
-// Dialog
 await go('/apps/files/')
 await js(`(async () => {
 	const wait = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -81,7 +80,6 @@ await js(`(async () => {
 await wait(500)
 await shoot('dialog.jpg')
 
-// Settings, the whole page
 await go('/settings/admin/scantopdf')
 await wait(2000)
 const height = await js(`(() => {

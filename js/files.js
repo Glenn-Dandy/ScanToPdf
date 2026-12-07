@@ -33,7 +33,6 @@
 		return node
 	}
 
-	// Tells the file list that the folder changed, it then loads it again and shows the new PDF
 	function showInList(folder) {
 		window._nc_event_bus?.emit('files:node:updated', folder)
 	}
@@ -109,7 +108,6 @@
 			api('POST', '/scan', { folder: folder.path, kind, dpi, paper, sheets, tag }).then((job) => follow(job.id, status)).catch((error) => showError(error.message))
 		}
 
-		// Picking the type only selects it, the scan starts with the Scan button once everything is set
 		let kind = 'text'
 		// 0 and '' leave the choice to the saved settings, for example when the defaults could not be loaded
 		let dpi = 0
@@ -141,7 +139,6 @@
 				hint ? el('small', { class: 'scantopdf-hint', textContent: hint }) : null,
 			),
 		]
-		// Too many tags for buttons, the shared list from picker.js. The server remembers the last choice of each user
 		const tagRow = () => [
 			el('span', { class: 'scantopdf-label', textContent: tr('Tag') }),
 			OCA.ScanToPdf.tagPicker(defaults.tags, tag, (id) => { tag = id }).node,

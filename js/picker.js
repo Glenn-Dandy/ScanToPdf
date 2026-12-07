@@ -63,7 +63,6 @@
 		const openPanel = () => {
 			search.value = ''
 			fill()
-			// Opens upwards when the window has more room above, and never past its edge
 			const box = current.getBoundingClientRect()
 			const below = window.innerHeight - box.bottom - 16
 			const above = box.top - 16
