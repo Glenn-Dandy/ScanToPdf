@@ -1,0 +1,12 @@
+/* Tag list from picker.js: a button showing the choice, opening a panel with search below or above it.
+   Two classes in each selector, the Nextcloud styles for buttons win against one */
+.scantopdf-picker { position: relative; min-width: 0; }
+.scantopdf-picker .scantopdf-picker-current { width: 100%; margin: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; background: var(--color-main-background); border: 2px solid var(--color-border-maxcontrast); border-radius: var(--border-radius-large); }
+.scantopdf-picker .scantopdf-picker-current::after { float: right; margin-left: 8px; content: '\25BE'; }
+.scantopdf-picker .scantopdf-picker-panel { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; right: 0; padding: 6px; background: var(--color-main-background); border: 1px solid var(--color-border); border-radius: var(--border-radius-large); box-shadow: 0 2px 12px rgba(0, 0, 0, .25); }
+.scantopdf-picker .scantopdf-picker-panel.scantopdf-picker-up { top: auto; bottom: calc(100% + 4px); }
+.scantopdf-picker .scantopdf-picker-panel input { box-sizing: border-box; width: 100%; margin: 0 0 6px; }
+.scantopdf-picker .scantopdf-picker-list { max-height: 220px; overflow-y: auto; }
+.scantopdf-picker .scantopdf-picker-list button { display: block; width: 100%; min-height: 34px; margin: 0; padding: 4px 10px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; background: none; border: 0; border-radius: var(--border-radius); }
+.scantopdf-picker .scantopdf-picker-list button:hover, .scantopdf-picker .scantopdf-picker-list button:focus-visible { background: var(--color-background-hover); }
+.scantopdf-picker .scantopdf-picker-list button.scantopdf-picked { font-weight: bold; }

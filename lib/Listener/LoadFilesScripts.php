@@ -14,7 +14,9 @@ use OCP\Util;
 class LoadFilesScripts implements IEventListener {
     public function handle(Event $event): void {
         if ($event instanceof LoadAdditionalScriptsEvent) {
+            Util::addInitScript(Application::APP_ID, 'picker');
             Util::addInitScript(Application::APP_ID, 'files');
+            Util::addStyle(Application::APP_ID, 'picker');
             Util::addStyle(Application::APP_ID, 'files');
         }
     }

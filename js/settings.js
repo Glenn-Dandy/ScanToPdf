@@ -1,4 +1,4 @@
-/* global OC, OCP, t */
+/* global OC, OCA, OCP, t */
 (function() {
 	const root = document.getElementById('scantopdf-settings')
 	const tr = (text, vars) => t('scantopdf', text, vars)
@@ -162,7 +162,7 @@
 		const buttonKind = select([['text', tr('Text')], ['photo', tr('Image')]], settings.buttonKind)
 		const buttonKindDouble = select([['', tr('Off')], ['text', tr('Text')], ['photo', tr('Image')]], settings.buttonKindDouble)
 		// A tag deleted in the meantime falls back to no tag
-		const buttonTag = select([['', tr('No tag')], ...tags.map((item) => [String(item.id), item.name])], settings.buttonTag)
+		const buttonTag = OCA.ScanToPdf.tagPicker(tags.map((item) => ({ id: String(item.id), name: item.name })), settings.buttonTag)
 		const buttonWindow = select([3, 4, 5, 6, 8, 10, 15].map((seconds) => [seconds, tr('{seconds} seconds', { seconds })]), settings.buttonWindow)
 		const jobList = el('div')
 		const loadJobs = () => api('GET', '/jobs').then((jobs) => jobList.replaceChildren(jobTable(jobs))).catch((error) => OCP.Toast.error(error.message))
@@ -225,7 +225,7 @@
 			field(tr('Enable'), buttonEnabled),
 			field(tr('User'), buttonUser),
 			field(tr('Folder'), el('div', { class: 'scantopdf-row' }, buttonFolder, chooseFolder)),
-			field(tr('Tag'), buttonTag),
+			el('div', { class: 'scantopdf-field' }, el('span', { textContent: tr('Tag') }), buttonTag.node),
 			field(tr('Press once'), buttonKind),
 			field(tr('Press twice'), buttonKindDouble),
 			field(tr('Time for the second press'), buttonWindow),
@@ -252,7 +252,7 @@
 						buttonKind: buttonKind.value,
 						buttonKindDouble: buttonKindDouble.value,
 						buttonWindow: Number(buttonWindow.value),
-						buttonTag: buttonTag.value,
+						buttonTag: buttonTag.value(),
 					}).then(() => OCP.Toast.success(tr('Saved'))).catch((error) => OCP.Toast.error(error.message)),
 				}),
 			),
