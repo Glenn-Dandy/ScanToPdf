@@ -12,8 +12,6 @@ use OCP\Files\IRootFolder;
 use OCP\ITempManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
-use OCP\SystemTag\ISystemTagObjectMapper;
-use OCP\SystemTag\TagNotFoundException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -29,7 +27,6 @@ class JobRunner {
         private IUserSession $userSession,
         private ITimeFactory $timeFactory,
         private LoggerInterface $logger,
-        private ISystemTagObjectMapper $tagMapper,
     ) {
     }
 
@@ -139,12 +136,7 @@ class JobRunner {
         }
 
         if ($settings['tag'] !== '') {
-            // The PDF is saved, so a tag deleted in the meantime must not turn the scan into an error
-            try {
-                $this->tagMapper->assignTags((string)$file->getId(), 'files', [$settings['tag']]);
-            } catch (TagNotFoundException $e) {
-                $this->logger->warning('Scan to PDF could not set the tag, it no longer exists', ['exception' => $e]);
-            }
+            $this->assignTag($file->getId(), $settings['tag'], $userId);
         }
 
         $job->setPages(count($pages));
@@ -177,6 +169,15 @@ class JobRunner {
             $result[] = $target;
         }
         return $result;
+    }
+
+    // A process of its own, see TagFile. The PDF is saved already, so a failure here does not turn the scan into an error
+    private function assignTag(int $fileId, string $tagId, string $userId): void {
+        $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(\OC::$SERVERROOT . '/occ') . ' scantopdf:tag ' . $fileId . ' ' . escapeshellarg($tagId) . ' ' . escapeshellarg($userId) . ' 2>&1';
+        exec($command, $output, $code);
+        if ($code !== 0) {
+            $this->logger->warning('Scan to PDF could not set the tag: ' . implode(' ', $output));
+        }
     }
 
     // The scanner may have picked the nearest resolution it supports

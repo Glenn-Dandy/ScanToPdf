@@ -6,7 +6,7 @@
 - Scans from the dialog use the saved image resolution
 - The new PDF appears in the file list without reloading the page
 - Buttons in the dialog are aligned
-- Optional tag on every scanned PDF
+- Optional tag on every scanned PDF, flows reacting to the tag start reliably
 - Removed: straighten pages, Workflow OCR with `--deskew` does it better
 
 ## 0.3.4
