@@ -1,7 +1,8 @@
-/* global OC, t */
+/* global OC, t, n */
 (function() {
 	const icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M6 2h9l5 5v5H6zm8 1.5V8h4.5zM3 13h18v2H3zm3 3h14v4a2 2 0 0 1-2 2H6zm2 2v2h8v-2z"/></svg>'
 	const tr = (text, vars) => t('scantopdf', text, vars)
+	const trn = (singular, plural, count, vars) => n('scantopdf', singular, plural, count, vars)
 	const url = (path) => OC.generateUrl('/apps/scantopdf' + path)
 
 	async function api(method, path, body) {
@@ -49,10 +50,19 @@
 		}
 		const onKey = (event) => event.key === 'Escape' && close()
 
-		const dialog = el('div', { class: 'scantopdf-dialog', role: 'dialog' })
+		const dialog = el('div', { class: 'scantopdf-dialog', role: 'dialog', tabIndex: -1 })
 		const backdrop = el('div', { class: 'scantopdf-backdrop', onclick: (event) => event.target === backdrop && close() }, dialog)
+		// Keys pressed in the dialog must not reach the file list behind it: arrows and Enter would select and open files there
+		;['keydown', 'keyup', 'keypress'].forEach((type) => backdrop.addEventListener(type, (event) => {
+			event.stopPropagation()
+			if (type === 'keydown' && event.key === 'Escape') {
+				close()
+			}
+		}))
+		// Escape still closes the dialog while the focus is outside of it
 		document.addEventListener('keydown', onKey)
 		document.body.append(backdrop)
+		dialog.focus()
 
 		const buttons = (...items) => el('div', { class: 'scantopdf-buttons' }, ...items)
 		const closeButton = () => el('button', { type: 'button', textContent: tr('Close'), onclick: close })
@@ -71,7 +81,7 @@
 			showInList(folder)
 			dialog.replaceChildren(
 				el('h2', { textContent: tr('Scan finished') }),
-				el('p', { class: 'scantopdf-status', textContent: tr('{pages} pages saved as {name}', { pages: job.pages, name: job.fileName }) }),
+				el('p', { class: 'scantopdf-status', textContent: trn('%n page saved as {name}', '%n pages saved as {name}', job.pages, { name: job.fileName }) }),
 				buttons(
 					closeButton(),
 					el('button', { type: 'button', class: 'primary', textContent: tr('Open PDF'), onclick: () => { window.location.href = OC.generateUrl('/f/{id}', { id: job.fileId }) } }),
@@ -86,7 +96,7 @@
 				} else if (job.status === 'error') {
 					showError(tr(job.message || 'The scan failed'))
 				} else {
-					status.textContent = job.pages > 0 ? tr('Scanning, {pages} pages so far …', { pages: job.pages }) : tr('Scanner is starting …')
+					status.textContent = job.pages > 0 ? trn('Scanning, %n page so far …', 'Scanning, %n pages so far …', job.pages) : tr('Scanner is starting …')
 					setTimeout(() => follow(id, status), 1000)
 				}
 			}).catch((error) => showError(error.message))
@@ -131,14 +141,83 @@
 				hint ? el('small', { class: 'scantopdf-hint', textContent: hint }) : null,
 			),
 		]
-		// Too many tags for buttons, so a list. The server remembers the last choice of each user
+		// Own list instead of a select: with a hundred tags the browser list opens over the field,
+		// picks the entry under the mouse on release and gets as wide as the longest name
 		const tagRow = () => {
-			const list = el('select', { onchange: () => { tag = list.value } },
-				el('option', { value: '', textContent: tr('No tag') }),
-				...defaults.tags.map((item) => el('option', { value: item.id, textContent: item.name })),
-			)
-			list.value = tag
-			return [el('span', { class: 'scantopdf-label', textContent: tr('Tag') }), el('div', {}, list)]
+			const name = (id) => defaults.tags.find((item) => item.id === id)?.name ?? tr('No tag')
+			const field = el('div', { class: 'scantopdf-picker' })
+			const current = el('button', { type: 'button', class: 'scantopdf-picker-current', textContent: name(tag), onclick: () => (panel.hidden ? openPanel() : closePanel()) })
+			const search = el('input', { type: 'search', placeholder: tr('Search'), oninput: () => fill() })
+			const list = el('div', { class: 'scantopdf-picker-list', role: 'listbox' })
+			const panel = el('div', { class: 'scantopdf-picker-panel', hidden: true }, search, list)
+			const pick = (id) => {
+				tag = id
+				current.textContent = name(id)
+				closePanel()
+				current.focus()
+			}
+			const fill = () => {
+				const query = search.value.trim().toLowerCase()
+				const hits = defaults.tags.filter((item) => item.name.toLowerCase().includes(query))
+				// The exact name first, then names starting with the search, so "oc" finds ocr before Crocodile
+				const rank = (item) => {
+					const lower = item.name.toLowerCase()
+					return lower === query ? 0 : lower.startsWith(query) ? 1 : 2
+				}
+				const items = [{ id: '', name: tr('No tag') }, ...(query === '' ? hits : hits.sort((x, y) => rank(x) - rank(y)))]
+				list.replaceChildren(...items.map((item) => el('button', {
+					type: 'button',
+					role: 'option',
+					ariaSelected: String(item.id === tag),
+					class: item.id === tag ? 'scantopdf-picked' : '',
+					textContent: item.name,
+					onclick: () => pick(item.id),
+				})))
+			}
+			const outside = (event) => !field.contains(event.target) && closePanel()
+			const openPanel = () => {
+				search.value = ''
+				fill()
+				// Opens upwards when the window has more room above, and never past its edge
+				const box = current.getBoundingClientRect()
+				const below = window.innerHeight - box.bottom - 16
+				const above = box.top - 16
+				const upwards = below < 280 && above > below
+				panel.classList.toggle('scantopdf-picker-up', upwards)
+				list.style.maxHeight = Math.max(100, Math.min(220, (upwards ? above : below) - 60)) + 'px'
+				panel.hidden = false
+				search.focus()
+				document.addEventListener('mousedown', outside, true)
+			}
+			const closePanel = () => {
+				panel.hidden = true
+				document.removeEventListener('mousedown', outside, true)
+			}
+			panel.addEventListener('keydown', (event) => {
+				if (event.key === 'Escape') {
+					// Closes only the list, not the whole dialog
+					event.stopPropagation()
+					closePanel()
+					current.focus()
+				} else if (event.key === 'Enter' && event.target === search) {
+					event.preventDefault()
+					// The best hit, not "No tag" which is always on top
+					const hits = list.querySelectorAll('button')
+					;(hits[search.value.trim() === '' ? 0 : 1] ?? hits[0])?.click()
+				} else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+					event.preventDefault()
+					const hits = [...list.querySelectorAll('button')]
+					const index = hits.indexOf(document.activeElement)
+					const next = event.key === 'ArrowDown' ? index + 1 : index - 1
+					if (next < 0) {
+						search.focus()
+					} else if (next < hits.length) {
+						hits[next].focus()
+					}
+				}
+			})
+			field.append(current, panel)
+			return [el('span', { class: 'scantopdf-label', textContent: tr('Tag') }), field]
 		}
 		const render = () => form.replaceChildren(
 			...row(tr('Type'), ['text', 'photo'], kind, (value) => kinds[value][0], (value) => {
