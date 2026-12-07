@@ -131,12 +131,13 @@
 		open(startPath, true)
 	}
 
-	async function render(data, devices, users) {
+	async function render(data, devices, users, tags) {
 		const settings = data.settings
 		const device = select([['', tr('Automatic, first scanner found')], ...devices.map((item) => [item.id, item.name + ' (' + item.id + ')'])], settings.device)
 		const source = el('select')
-		const deskew = el('input', { type: 'checkbox', checked: settings.deskew === 1 })
 		const skipBlank = el('input', { type: 'checkbox', checked: settings.skipBlank === 1 })
+		// A tag deleted in the meantime falls back to no tag
+		const tag = select([['', tr('No tag')], ...tags.map((item) => [String(item.id), item.name])], settings.tag)
 		const buttonStatus = el('div')
 		const buttonEnabled = el('input', { type: 'checkbox', checked: settings.buttonEnabled === 1 })
 		const buttonUser = el('select')
@@ -165,7 +166,6 @@
 		const buttonWindow = select([3, 4, 5, 6, 8, 10, 15].map((seconds) => [seconds, tr('{seconds} seconds', { seconds })]), settings.buttonWindow)
 		const jobList = el('div')
 		const loadJobs = () => api('GET', '/jobs').then((jobs) => jobList.replaceChildren(jobTable(jobs))).catch((error) => OCP.Toast.error(error.message))
-		const deskewField = field(tr('Straighten pages'), deskew)
 		const skipBlankField = field(tr('Remove blank pages'), skipBlank)
 
 		const loadCapabilities = async () => {
@@ -175,7 +175,6 @@
 			source.replaceChildren(el('option', { value: '', textContent: tr('Automatic') }), ...capabilities.sources.map((item) => el('option', { value: item, textContent: item })))
 			source.value = capabilities.sources.includes(wanted) ? wanted : ''
 			// Only some scanner drivers can do this
-			deskewField.hidden = !capabilities.deskew
 			skipBlankField.hidden = !capabilities.skipBlank
 			buttonStatus.replaceChildren(...[
 				statusRow(data.watcherRunning, tr('Button service'), data.watcherRunning ? tr('Running') : tr('Not set up. An administrator has to run this once on the server:'), data.watcherRunning ? null : data.setupCommand),
@@ -219,8 +218,9 @@
 					contrast.reset()
 				},
 			})),
-			deskewField,
 			skipBlankField,
+			field(tr('Tag'), tag),
+			el('p', { class: 'scantopdf-hint scantopdf-note', textContent: tr('Every scanned PDF gets this tag, for example to start Workflow OCR or AutoSort. Tags are created in Files.') }),
 			el('h3', { textContent: tr('Button on the scanner') }),
 			el('p', { class: 'scantopdf-hint', textContent: tr('Optional. Pressing the scan button on the scanner saves a PDF to this folder without opening Nextcloud.') }),
 			buttonStatus,
@@ -246,8 +246,8 @@
 						quality: Number(quality.input.value),
 						brightness: Number(brightness.input.value),
 						contrast: Number(contrast.input.value),
-						deskew: deskew.checked,
 						skipBlank: skipBlank.checked,
+						tag: tag.value,
 						buttonEnabled: buttonEnabled.checked,
 						buttonUser: buttonUser.value,
 						buttonFolder: buttonFolder.value,
@@ -275,7 +275,7 @@
 	}
 
 	root.textContent = tr('Looking for scanners …')
-	Promise.all([api('GET', '/settings'), api('GET', '/devices'), api('GET', '/users')])
-		.then(([data, devices, users]) => render(data, devices, users))
+	Promise.all([api('GET', '/settings'), api('GET', '/devices'), api('GET', '/users'), api('GET', '/tags')])
+		.then(([data, devices, users, tags]) => render(data, devices, users, tags))
 		.catch((error) => OCP.Toast.error(error.message))
 })()

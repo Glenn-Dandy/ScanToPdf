@@ -12,6 +12,8 @@ use OCP\Files\IRootFolder;
 use OCP\ITempManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
+use OCP\SystemTag\ISystemTagObjectMapper;
+use OCP\SystemTag\TagNotFoundException;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
@@ -27,6 +29,7 @@ class JobRunner {
         private IUserSession $userSession,
         private ITimeFactory $timeFactory,
         private LoggerInterface $logger,
+        private ISystemTagObjectMapper $tagMapper,
     ) {
     }
 
@@ -133,6 +136,15 @@ class JobRunner {
         $file->putContent($stream);
         if (is_resource($stream)) {
             fclose($stream);
+        }
+
+        if ($settings['tag'] !== '') {
+            // The PDF is saved, so a tag deleted in the meantime must not turn the scan into an error
+            try {
+                $this->tagMapper->assignTags((string)$file->getId(), 'files', [$settings['tag']]);
+            } catch (TagNotFoundException $e) {
+                $this->logger->warning('Scan to PDF could not set the tag, it no longer exists', ['exception' => $e]);
+            }
         }
 
         $job->setPages(count($pages));

@@ -4,7 +4,7 @@ require __DIR__ . '/../lib/Service/OptionBuilder.php';
 
 use OCA\ScanToPdf\Service\OptionBuilder as B;
 
-const SETTINGS = ['source' => '', 'side' => 'front', 'paper' => 'a4', 'textDpi' => 300, 'photoDpi' => 300, 'brightness' => 0, 'contrast' => 0, 'deskew' => false, 'skipBlank' => false, 'sheets' => 0];
+const SETTINGS = ['source' => '', 'side' => 'front', 'paper' => 'a4', 'textDpi' => 300, 'photoDpi' => 300, 'brightness' => 0, 'contrast' => 0, 'skipBlank' => false, 'sheets' => 0];
 
 function value(array $args, string $name): ?string {
     $index = array_search($name, $args, true);
@@ -74,9 +74,6 @@ check('brightness middle', value($args, '--brightness'), '0');
 check('brightness full', value(B::build($sheetFed, ['brightness' => 100] + SETTINGS, 'text'), '--brightness'), '127');
 check('brightness on a positive range', value(B::build($flatbed, ['brightness' => -100] + SETTINGS, 'text'), '--brightness'), '0');
 
-check('deskew off', in_array('--swdeskew=yes', $args, true), false);
-check('deskew on', in_array('--swdeskew=yes', B::build($sheetFed, ['deskew' => true] + SETTINGS, 'text'), true), true);
-check('deskew unsupported', in_array('--swdeskew=yes', B::build($flatbed, ['deskew' => true] + SETTINGS, 'text'), true), false);
 check('skip blank pages', value(B::build($sheetFed, ['skipBlank' => true] + SETTINGS, 'text'), '--swskip'), '1');
 
 $auto = B::build($sheetFed, ['paper' => 'auto'] + SETTINGS, 'text');

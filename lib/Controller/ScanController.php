@@ -26,6 +26,9 @@ use OCP\IBinaryFinder;
 use OCP\IRequest;
 use OCP\IUser;
 use OCP\IUserManager;
+use OCP\SystemTag\ISystemTag;
+use OCP\SystemTag\ISystemTagManager;
+use OCP\SystemTag\TagNotFoundException;
 
 class ScanController extends Controller {
     private const USER_LIST_LIMIT = 500;
@@ -44,6 +47,7 @@ class ScanController extends Controller {
         private JobRunner $runner,
         private IUserManager $userManager,
         private IAppManager $appManager,
+        private ISystemTagManager $tagManager,
         private ?string $userId,
     ) {
         parent::__construct(Application::APP_ID, $request);
@@ -60,9 +64,13 @@ class ScanController extends Controller {
     }
 
     #[FrontpageRoute(verb: 'PUT', url: '/settings')]
-    public function saveSettings(string $device = '', string $source = '', string $side = 'front', string $paper = 'a4', int $textDpi = 300, int $photoDpi = 300, int $quality = 90, int $brightness = 0, int $contrast = 0, bool $deskew = false, bool $skipBlank = false, bool $buttonEnabled = false, string $buttonUser = '', string $buttonFolder = '', string $buttonKind = 'text', string $buttonKindDouble = 'photo', int $buttonWindow = 5): DataResponse {
+    public function saveSettings(string $device = '', string $source = '', string $side = 'front', string $paper = 'a4', int $textDpi = 300, int $photoDpi = 300, int $quality = 90, int $brightness = 0, int $contrast = 0, bool $skipBlank = false, string $tag = '', bool $buttonEnabled = false, string $buttonUser = '', string $buttonFolder = '', string $buttonKind = 'text', string $buttonKindDouble = 'photo', int $buttonWindow = 5): DataResponse {
         if (!in_array($side, ['front', 'back', 'both'], true) || !in_array($paper, ['auto', 'a4', 'a5', 'a6', 'letter', 'legal'], true)) {
             return new DataResponse(['message' => 'Invalid setting'], Http::STATUS_BAD_REQUEST);
+        }
+
+        if ($tag !== '' && $this->findTag($tag) === null) {
+            return new DataResponse(['message' => 'This tag does not exist'], Http::STATUS_BAD_REQUEST);
         }
 
         $buttonUser = trim($buttonUser);
@@ -89,8 +97,8 @@ class ScanController extends Controller {
             'quality' => max(10, min(100, $quality)),
             'brightness' => max(-100, min(100, $brightness)),
             'contrast' => max(-100, min(100, $contrast)),
-            'deskew' => $deskew ? 1 : 0,
             'skipBlank' => $skipBlank ? 1 : 0,
+            'tag' => $tag,
             'buttonEnabled' => $buttonEnabled ? 1 : 0,
             'buttonUser' => $buttonUser,
             'buttonFolder' => $buttonFolder,
@@ -123,7 +131,6 @@ class ScanController extends Controller {
         }
         return new DataResponse([
             'sources' => $options['source']['values'] ?? [],
-            'deskew' => isset($options['swdeskew']),
             'skipBlank' => isset($options['swskip']['max']),
             'button' => OptionBuilder::hasButton($options),
         ]);
@@ -176,6 +183,13 @@ class ScanController extends Controller {
         return new DataResponse($job);
     }
 
+    #[FrontpageRoute(verb: 'GET', url: '/tags')]
+    public function tags(): DataResponse {
+        $tags = array_map(static fn (ISystemTag $tag) => ['id' => $tag->getId(), 'name' => $tag->getName()], array_values($this->tagManager->getAllTags()));
+        usort($tags, static fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']));
+        return new DataResponse($tags);
+    }
+
     #[FrontpageRoute(verb: 'GET', url: '/users')]
     public function users(): DataResponse {
         $users = array_map(static fn (IUser $user) => ['id' => $user->getUID(), 'name' => $user->getDisplayName()], array_values($this->userManager->search('', self::USER_LIST_LIMIT)));
@@ -210,6 +224,14 @@ class ScanController extends Controller {
     #[FrontpageRoute(verb: 'DELETE', url: '/jobs')]
     public function clearJobs(): DataResponse {
         return new DataResponse(['deleted' => $this->jobMapper->deleteFinished($this->timeFactory->getTime())]);
+    }
+
+    private function findTag(string $id): ?ISystemTag {
+        try {
+            return $this->tagManager->getTagsByIds([$id])[$id] ?? null;
+        } catch (TagNotFoundException|\InvalidArgumentException) {
+            return null;
+        }
     }
 
     private function resolveFolder(string $userId, string $path): ?Folder {

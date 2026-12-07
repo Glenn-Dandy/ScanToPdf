@@ -15,7 +15,8 @@ A Nextcloud app that adds **Scan to PDF** to the **New** menu in Files. Choose t
 - Receipt mode for narrow pages of any length
 - Global settings for resolution, page size, brightness and contrast
 - Removes the dark line many sheet-fed scanners leave at the end of the paper
-- Where the driver supports it: straighten pages and remove blank pages
+- Where the driver supports it: remove blank pages
+- Optional tag on every scan, for example to start Workflow OCR or AutoSort
 - Optional: start a scan with the button on the scanner, press once for text and twice for image
 - A list of the latest scans with error messages for admins
 

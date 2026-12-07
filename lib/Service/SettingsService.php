@@ -18,8 +18,9 @@ class SettingsService {
         'quality' => 90,
         'brightness' => 0,
         'contrast' => 0,
-        'deskew' => 0,
         'skipBlank' => 0,
+        // Id of a collaborative tag every scanned PDF gets, empty for none
+        'tag' => '',
         'buttonEnabled' => 0,
         'buttonUser' => '',
         'buttonFolder' => '',

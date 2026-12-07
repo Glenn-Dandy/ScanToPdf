@@ -190,9 +190,6 @@ class OptionBuilder {
 
         array_push($args, ...self::paperArgs($options, $settings['paper']));
 
-        if ($settings['deskew'] && isset($options['swdeskew'])) {
-            $args[] = '--swdeskew=yes';
-        }
         if ($settings['skipBlank'] && isset($options['swskip']['max'])) {
             array_push($args, '--swskip', (string)self::BLANK_PAGE_PERCENT);
         }
