@@ -1,10 +1,9 @@
 { "translations": {
     "The request failed": "Die Anfrage ist fehlgeschlagen",
     "Close": "Schließen",
-    "Tag": "Tag",
-    "No tag": "Kein Tag",
-    "This tag does not exist": "Diesen Tag gibt es nicht",
-    "Every scanned PDF gets this tag, for example to start Workflow OCR or AutoSort. Tags are created in Files.": "Jedes gescannte PDF bekommt diesen Tag, zum Beispiel um Workflow OCR oder AutoSort zu starten. Tags legt man in Dateien an.",
+    "Tag": "Schlagwort",
+    "No tag": "Kein Schlagwort",
+    "This tag does not exist": "Dieses Schlagwort gibt es nicht",
     "Scan": "Scannen",
     "Scan to PDF": "Scan to PDF",
     "Scan finished": "Scan fertig",

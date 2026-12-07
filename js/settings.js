@@ -220,7 +220,6 @@
 			})),
 			skipBlankField,
 			field(tr('Tag'), tag),
-			el('p', { class: 'scantopdf-hint scantopdf-note', textContent: tr('Every scanned PDF gets this tag, for example to start Workflow OCR or AutoSort. Tags are created in Files.') }),
 			el('h3', { textContent: tr('Button on the scanner') }),
 			el('p', { class: 'scantopdf-hint', textContent: tr('Optional. Pressing the scan button on the scanner saves a PDF to this folder without opening Nextcloud.') }),
 			buttonStatus,
