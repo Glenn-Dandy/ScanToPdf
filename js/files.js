@@ -32,9 +32,13 @@
 		return node
 	}
 
+	// Tells the file list that the folder changed, it then loads it again and shows the new PDF
+	function showInList(folder) {
+		window._nc_event_bus?.emit('files:node:updated', folder)
+	}
+
 	function openDialog(folder) {
 		let running = false
-		let finished = false
 
 		const close = () => {
 			if (running) {
@@ -42,10 +46,6 @@
 			}
 			document.removeEventListener('keydown', onKey)
 			backdrop.remove()
-			// The file list has no public refresh, so show the new file by reloading
-			if (finished) {
-				window.location.reload()
-			}
 		}
 		const onKey = (event) => event.key === 'Escape' && close()
 
@@ -68,13 +68,13 @@
 
 		const showDone = (job) => {
 			running = false
-			finished = true
+			showInList(folder)
 			dialog.replaceChildren(
 				el('h2', { textContent: tr('Scan finished') }),
 				el('p', { class: 'scantopdf-status', textContent: tr('{pages} pages saved as {name}', { pages: job.pages, name: job.fileName }) }),
 				buttons(
 					closeButton(),
-					el('a', { class: 'button primary', href: OC.generateUrl('/f/{id}', { id: job.fileId }), textContent: tr('Open PDF') }),
+					el('button', { type: 'button', class: 'primary', textContent: tr('Open PDF'), onclick: () => { window.location.href = OC.generateUrl('/f/{id}', { id: job.fileId }) } }),
 				),
 			)
 		}
@@ -92,55 +92,78 @@
 			}).catch((error) => showError(error.message))
 		}
 
-		const start = (kind) => {
+		const start = () => {
 			running = true
 			const status = el('p', { class: 'scantopdf-status', textContent: tr('Scanner is starting …') })
 			dialog.replaceChildren(el('h2', { textContent: tr('Scan to PDF') }), status)
 			api('POST', '/scan', { folder: folder.path, kind, dpi, paper, sheets }).then((job) => follow(job.id, status)).catch((error) => showError(error.message))
 		}
 
-		const choice = (kind, title, hint) => el('button', { type: 'button', onclick: () => start(kind) },
-			el('strong', { textContent: title }), el('small', { textContent: hint }))
-
-		// Nothing chosen means the server uses the saved values
+		// Picking the type only selects it, the scan starts with the Scan button once everything is set
+		let kind = 'text'
+		// 0 and '' leave the choice to the saved settings, for example when the defaults could not be loaded
 		let dpi = 0
+		let dpiPicked = false
 		let paper = ''
 		let sheets = 0
-		const resolution = el('div', { class: 'scantopdf-resolution' })
-		const pageSize = el('div', { class: 'scantopdf-resolution' })
-		const sheetCount = el('div', { class: 'scantopdf-resolution' })
+		let defaults = null
+
+		const kinds = { text: [tr('Text'), tr('Letters and documents')], photo: [tr('Image'), tr('Photos and pictures, in color')] }
 		const paperName = (value) => ({ a4: 'A4', a5: 'A5', a6: 'A6', letter: 'Letter', legal: 'Legal', auto: tr('Automatic'), receipt: tr('Receipt') })[value]
-		const fillRow = (row, label, unit, values, current, nameOf, pick) => row.replaceChildren(
-			el('span', { textContent: label }),
-			...values.map((value) => el('button', {
-				type: 'button',
-				class: value === current ? 'primary' : '',
-				textContent: nameOf(value),
-				onclick: () => {
-					pick(value)
-					fillRow(row, label, unit, values, value, nameOf, pick)
-				},
-			})),
-			el('span', { textContent: unit }),
+		const form = el('div', { class: 'scantopdf-form' })
+		const row = (label, values, current, nameOf, pick, unit = '', hint = '') => [
+			el('span', { class: 'scantopdf-label', textContent: label }),
+			el('div', {},
+				el('div', { class: 'scantopdf-options', role: 'group', ariaLabel: label },
+					...values.map((value) => el('button', {
+						type: 'button',
+						class: value === current ? 'primary' : '',
+						ariaPressed: String(value === current),
+						textContent: nameOf(value),
+						onclick: () => {
+							pick(value)
+							render()
+						},
+					})),
+					unit ? el('span', { textContent: unit }) : null,
+				),
+				hint ? el('small', { class: 'scantopdf-hint', textContent: hint }) : null,
+			),
+		]
+		const render = () => form.replaceChildren(
+			...row(tr('Type'), ['text', 'photo'], kind, (value) => kinds[value][0], (value) => {
+				kind = value
+				// Text and images have their own saved resolution until one is picked here
+				if (!dpiPicked && defaults !== null) {
+					dpi = kind === 'photo' ? defaults.photoDpi : defaults.dpi
+				}
+			}, '', kinds[kind][1]),
+			...(defaults === null ? [] : [
+				...row(tr('Resolution'), defaults.resolutions, dpi, String, (value) => {
+					dpi = value
+					dpiPicked = true
+				}, tr('dpi')),
+				...row(tr('Page size'), defaults.papers, paper, paperName, (value) => { paper = value }),
+			]),
+			...row(tr('Feeder'), [1, 0], sheets, (value) => value === 1 ? tr('Single') : tr('All'), (value) => { sheets = value }),
 		)
-		fillRow(sheetCount, tr('Feeder'), '', [1, 0], sheets, (value) => value === 1 ? tr('Single') : tr('All'), (value) => { sheets = value })
-		api('GET', '/defaults').then((defaults) => {
-			dpi = defaults.dpi
-			paper = defaults.paper
-			fillRow(resolution, tr('Resolution'), tr('dpi'), defaults.resolutions, dpi, String, (value) => { dpi = value })
-			fillRow(pageSize, tr('Page size'), '', defaults.papers, paper, paperName, (value) => { paper = value })
+		render()
+		api('GET', '/defaults').then((loaded) => {
+			defaults = loaded
+			dpi = kind === 'photo' ? loaded.photoDpi : loaded.dpi
+			paper = loaded.paper
+			render()
 		}).catch(() => {})
 
 		dialog.append(
 			el('h2', { textContent: tr('Scan to PDF') }),
-			el('div', { class: 'scantopdf-choices' },
-				choice('text', tr('Text'), tr('Letters and documents')),
-				choice('photo', tr('Image'), tr('Photos and pictures, in color')),
+			form,
+			// Real buttons, links styled as buttons sit lower than the buttons next to them
+			buttons(
+				OC.isUserAdmin() ? el('button', { type: 'button', textContent: tr('Settings'), onclick: () => { window.location.href = OC.generateUrl('/settings/admin/scantopdf') } }) : null,
+				el('button', { type: 'button', textContent: tr('Cancel'), onclick: close }),
+				el('button', { type: 'button', class: 'primary', textContent: tr('Scan'), onclick: start }),
 			),
-			resolution,
-			pageSize,
-			sheetCount,
-			buttons(OC.isUserAdmin() ? el('a', { class: 'button', href: OC.generateUrl('/settings/admin/scantopdf'), textContent: tr('Settings') }) : null, closeButton()),
 		)
 	}
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.5
+
+- Clearer scan dialog: choose the type and the settings first, then start with Scan
+- Scans from the dialog use the saved image resolution
+- The new PDF appears in the file list without reloading the page
+- Buttons in the dialog are aligned
+
 ## 0.3.4
 
 - Clear the list of latest scans in the admin settings

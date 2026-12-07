@@ -135,6 +135,7 @@ class ScanController extends Controller {
         $settings = $this->settings->get();
         return new DataResponse([
             'dpi' => $settings['textDpi'],
+            'photoDpi' => $settings['photoDpi'],
             'resolutions' => self::RESOLUTIONS,
             'paper' => $settings['paper'],
             'papers' => array_values(array_unique([...self::DIALOG_PAPERS, $settings['paper']])),

@@ -3,6 +3,7 @@ OC.L10N.register(
     {
     "The request failed": "Die Anfrage ist fehlgeschlagen",
     "Close": "Schließen",
+    "Scan": "Scannen",
     "Scan to PDF": "Scan to PDF",
     "Scan finished": "Scan fertig",
     "{pages} pages saved as {name}": "{pages} Seiten gespeichert als {name}",
