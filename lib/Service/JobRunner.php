@@ -9,6 +9,7 @@ use OCA\ScanToPdf\Db\JobMapper;
 use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\Folder;
 use OCP\Files\IRootFolder;
+use OCP\IDateTimeZone;
 use OCP\ITempManager;
 use OCP\IUserManager;
 use OCP\IUserSession;
@@ -26,6 +27,7 @@ class JobRunner {
         private IUserManager $userManager,
         private IUserSession $userSession,
         private ITimeFactory $timeFactory,
+        private IDateTimeZone $dateTimeZone,
         private LoggerInterface $logger,
     ) {
     }
@@ -128,7 +130,9 @@ class JobRunner {
             throw new RuntimeException('The target folder does not exist');
         }
 
-        $name = $this->freeName($folder, 'Scan ' . date('Y-m-d H-i-s', $this->timeFactory->getTime()) . '.pdf');
+        // Nextcloud runs PHP in UTC. The user's zone comes from the browser at login, without one the server's default applies
+        $now = $this->timeFactory->getDateTime('now', $this->dateTimeZone->getTimeZone(false, $userId));
+        $name = $this->freeName($folder, 'Scan ' . $now->format('Y-m-d H-i-s') . '.pdf');
         $file = $folder->newFile($name);
         $stream = fopen($pdf, 'rb');
         $file->putContent($stream);

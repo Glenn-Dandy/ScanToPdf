@@ -9,6 +9,7 @@
 - Choose a tag in the scan dialog from a list with search, the last choice is remembered
 - Own tag for scans with the button
 - Flows reacting to the tag start reliably
+- File names use the time of the user's time zone instead of UTC
 - Removed: straighten pages, Workflow OCR with `--deskew` does it better
 
 ## 0.3.4
